@@ -1,16 +1,16 @@
-# Prières de Maroua vers Google Calendar
+# Maroua Prayer Times to Google Calendar
 
-Ce programme récupère les horaires AlAdhan de Fajr, Dhuhr, Asr, Maghrib et Isha pour Maroua (10.5910, 14.3159). Il synchronise aujourd’hui et les six jours suivants selon `Africa/Douala`, avec la méthode MWL (3) et l’école standard pour Asr (0). Les horaires sont recalculés chaque jour par AlAdhan pour tenir compte des variations saisonnières. Ils peuvent différer des horaires retenus par une mosquée locale.
+This program retrieves AlAdhan times for Fajr, Dhuhr, Asr, Maghrib and Isha in Maroua (10.5910, 14.3159). It syncs today and the next six days in the `Africa/Douala` time zone, using the MWL method (3) and the standard school for Asr (0). AlAdhan recalculates the times each day to account for seasonal changes. They may differ from times observed by a local mosque.
 
-## Installation locale
+## Local installation
 
-Python 3.12 est utilisé dans GitHub Actions. Depuis la racine du projet, créez un environnement virtuel puis installez les dépendances.
+GitHub Actions uses Python 3.12. From the project root, create a virtual environment.
 
 ```sh
 python -m venv .venv
 ```
 
-Activez l’environnement avec `.venv\Scripts\Activate.ps1` sous PowerShell ou `source .venv/bin/activate` sous Linux/macOS, puis lancez les commandes suivantes.
+Activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on Linux/macOS, then run the following commands.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -18,39 +18,39 @@ python -m prayer_sync --dry-run
 python -m unittest discover -s tests -v
 ```
 
-La simulation appelle AlAdhan et affiche les 35 événements sans accès à Google. `--start-date 2027-01-01` permet de choisir une autre date de départ pour une exécution ponctuelle.
+The dry run calls AlAdhan and displays 35 events without accessing Google. Use `--start-date 2027-01-01` to choose a different start date for a one-off run.
 
-## Configuration Google Cloud et Calendar
+## Google Cloud and Calendar setup
 
-1. Dans [Google Cloud Console](https://console.cloud.google.com/), créez ou sélectionnez un projet et activez **Google Calendar API** dans les API et services.
-2. Dans **IAM et administration > Comptes de service**, créez un compte de service. Dans ses clés, créez une clé JSON si votre organisation l’autorise. Conservez ce fichier dans un emplacement privé.
-3. Dans Google Calendar, créez un calendrier secondaire dédié aux prières. Dans ses paramètres de partage, ajoutez l’adresse du compte de service (`client_email` du JSON) avec l’autorisation **Modifier les événements**. Si le partage est bloqué, vérifiez les règles de votre organisation avec son administrateur.
-4. Dans les paramètres du calendrier, copiez son **ID du calendrier**. Utilisez cet ID comme `GOOGLE_CALENDAR_ID`.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project and enable **Google Calendar API** under APIs & Services.
+2. Under **IAM & Admin > Service Accounts**, create a service account. In its keys section, create a JSON key if your organization allows it. Keep the file in a private location.
+3. In Google Calendar, create a secondary calendar dedicated to prayers. In its sharing settings, add the service account email (`client_email` in the JSON) with **Make changes to events** permission. If sharing is blocked, check your organization's policies with its administrator.
+4. In the calendar settings, copy the **Calendar ID**. Use it as `GOOGLE_CALENDAR_ID`.
 
-Pour une exécution locale, définissez `GOOGLE_SERVICE_ACCOUNT_JSON` avec le contenu complet du fichier JSON et `GOOGLE_CALENDAR_ID` avec l’ID du calendrier. Ne publiez jamais la clé et ne la placez pas dans le dépôt. Lancez ensuite `python -m prayer_sync`. Le programme n’utilise pas de délégation à l’échelle du domaine.
+For a local run, set `GOOGLE_SERVICE_ACCOUNT_JSON` to the full contents of the JSON file and `GOOGLE_CALENDAR_ID` to the calendar ID. Never publish the key or place it in the repository. Then run `python -m prayer_sync`. The program does not use domain-wide delegation.
 
 ## GitHub Actions
 
-Dans **Settings > Secrets and variables > Actions** du dépôt, ajoutez le secret `GOOGLE_SERVICE_ACCOUNT_JSON` contenant le JSON complet et la variable `GOOGLE_CALENDAR_ID` contenant l’ID du calendrier. Les variables suivantes sont facultatives.
+In the repository's **Settings > Secrets and variables > Actions**, add the `GOOGLE_SERVICE_ACCOUNT_JSON` secret containing the full JSON and the `GOOGLE_CALENDAR_ID` variable containing the calendar ID. The following variables are optional.
 
-| Variable | Valeur par défaut | Effet |
+| Variable | Default | Effect |
 | --- | --- | --- |
-| `PRAYER_DURATION_MINUTES` | `15` | Durée positive de chaque événement en minutes |
-| `PRAYER_OFFSETS_JSON` | `{}` | Décalages entiers en minutes, par exemple `{"Fajr": -5, "Isha": 3}` |
+| `PRAYER_DURATION_MINUTES` | `15` | Positive duration of each event in minutes |
+| `PRAYER_OFFSETS_JSON` | `{}` | Integer offsets in minutes, for example `{"Fajr": -5, "Isha": 3}` |
 
-Les mêmes variables d’environnement fonctionnent localement. Les noms acceptés sont `Fajr`, `Dhuhr`, `Asr`, `Maghrib` et `Isha`. Une valeur négative avance l’événement. Les décalages sont appliqués après le calcul AlAdhan.
+The same environment variables work locally. Accepted names are `Fajr`, `Dhuhr`, `Asr`, `Maghrib` and `Isha`. A negative value moves the event earlier. Offsets are applied after the AlAdhan calculation.
 
-Le workflow `.github/workflows/prayer-sync.yml` s’exécute chaque dimanche à 23 h 15 UTC, soit le lundi à 00 h 15 à Maroua. Il doit se trouver sur la branche par défaut. GitHub peut retarder un lancement planifié. Pour lancer immédiatement, ouvrez **Actions > Synchroniser les prières > Run workflow**. Lancez-le une première fois après la configuration pour remplir le calendrier.
+The `.github/workflows/prayer-sync.yml` workflow runs every Sunday at 23:15 UTC, which is Monday at 00:15 in Maroua. It must be on the default branch. GitHub may delay a scheduled run. To run it immediately, open **Actions > Synchroniser les prières > Run workflow**. Run it once after setup to populate the calendar.
 
-## Synchronisation et dépannage
+## Synchronization and troubleshooting
 
-Chaque événement possède un identifiant SHA-256 déterminé par le lieu, la date de prière et son nom. Une nouvelle exécution met à jour les événements existants, notamment après un changement de décalage ou de durée. Une propriété privée identifie les événements gérés par le script. Les autres événements et les dates hors de la fenêtre ne sont pas supprimés. Une erreur après le début des écritures peut laisser une synchronisation partielle. Relancez le workflow pour la terminer.
+Each event has a SHA-256 ID derived from the location, prayer date and prayer name. Subsequent runs update existing events, including after changes to offsets or duration. A private property identifies events managed by the script. Other events and dates outside the window are left untouched. An error after writes begin can leave the sync partially complete. Rerun the workflow to finish it.
 
-Une erreur d’accès Google invite à vérifier l’activation de l’API, l’ID et le partage avec le compte de service. Si un événement géré a été supprimé manuellement, Google peut conserver son identifiant. Restaurez-le depuis la corbeille avant de relancer. Vérifiez les journaux Actions en cas d’échec AlAdhan ou de configuration invalide. Le script valide les sept réponses avant toute écriture Google.
+If Google access fails, check API activation, the calendar ID and sharing with the service account. If a managed event was deleted manually, Google may retain its ID. Restore it from the trash before retrying. Check the Actions logs for AlAdhan failures or invalid configuration. The script validates all seven responses before writing to Google.
 
-## Références
+## References
 
-- [API AlAdhan](https://aladhan.com/prayer-times-api)
-- [Google Calendar API, événements](https://developers.google.com/workspace/calendar/api/v3/reference/events)
-- [Propriétés étendues Google Calendar](https://developers.google.com/workspace/calendar/api/guides/extended-properties)
-- [Planification GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
+- [AlAdhan API](https://aladhan.com/prayer-times-api)
+- [Google Calendar API events](https://developers.google.com/workspace/calendar/api/v3/reference/events)
+- [Google Calendar extended properties](https://developers.google.com/workspace/calendar/api/guides/extended-properties)
+- [GitHub Actions scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
