@@ -1,0 +1,52 @@
+"""Point d’entrée de la synchronisation."""
+
+import argparse
+import os
+import sys
+from datetime import date, datetime, timedelta
+
+from .aladhan import AlAdhanClient
+from .calendar import event_body, google_service, sync_event
+from .config import Config, ZONE
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Synchroniser les prières de Maroua sur sept jours")
+    parser.add_argument("--dry-run", action="store_true", help="Afficher les événements sans écrire dans Google Calendar")
+    parser.add_argument("--start-date", type=date.fromisoformat, help="Date de départ ISO pour une exécution ponctuelle")
+    args = parser.parse_args()
+    try:
+        config = Config.from_env()
+        calendar_id = os.getenv("GOOGLE_CALENDAR_ID", "").strip()
+        if not args.dry_run and (not calendar_id or calendar_id == "primary"):
+            raise ValueError("GOOGLE_CALENDAR_ID doit désigner le calendrier secondaire")
+        service = None if args.dry_run else google_service()
+        first_day = args.start_date or datetime.now(ZONE).date()
+        client = AlAdhanClient()
+        bodies = []
+        try:
+            for index in range(7):
+                day = first_day + timedelta(days=index)
+                for name, start, end in client.events_for_day(day, config):
+                    bodies.append(event_body(day, name, start, end))
+        finally:
+            client.close()
+        # Toutes les réponses sont validées avant la première écriture.
+        for body in bodies:
+            if args.dry_run:
+                result = "simulation"
+            else:
+                result = sync_event(service, calendar_id, body)
+            print(f"{body['start']['dateTime']} {body['summary']} — {result}")
+        print(f"{len(bodies)} événements traités.")
+        return 0
+    except Exception as exc:
+        # Les exceptions d’authentification peuvent contenir des données sensibles.
+        print(f"Échec de la synchronisation ({type(exc).__name__}). Vérifiez la configuration et les accès aux API.", file=sys.stderr)
+        if isinstance(exc, ValueError):
+            print(str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

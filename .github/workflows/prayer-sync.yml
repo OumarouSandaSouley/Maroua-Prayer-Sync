@@ -1,0 +1,33 @@
+name: Synchroniser les prières
+
+on:
+  schedule:
+    # Dimanche 23 h 15 UTC = lundi 00 h 15 à Maroua.
+    - cron: '15 23 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maroua-prayer-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements.txt
+      - name: Synchroniser Google Calendar
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_CALENDAR_ID: ${{ vars.GOOGLE_CALENDAR_ID }}
+          PRAYER_DURATION_MINUTES: ${{ vars.PRAYER_DURATION_MINUTES || '15' }}
+          PRAYER_OFFSETS_JSON: ${{ vars.PRAYER_OFFSETS_JSON || '{}' }}
+        run: python -m prayer_sync
