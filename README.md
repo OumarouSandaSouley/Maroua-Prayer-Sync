@@ -1,6 +1,6 @@
 # Maroua Prayer Times to Google Calendar
 
-This program retrieves AlAdhan times for Fajr, Dhuhr, Asr, Maghrib and Isha in Maroua (10.5910, 14.3159). It syncs today and the next six days in the `Africa/Douala` time zone, using the MWL method (3) and the standard school for Asr (0). AlAdhan recalculates the times each day to account for seasonal changes. They may differ from times observed by a local mosque.
+This program retrieves AlAdhan times for Fajr, Dhuhr, Asr, Maghrib and Isha in Maroua (10.5910, 14.3159). It syncs Monday through Sunday of the current week in the `Africa/Douala` time zone, using the MWL method (3) and the standard school for Asr (0). AlAdhan recalculates the times each day to account for seasonal changes. They may differ from times observed by a local mosque.
 
 ## Local installation
 
@@ -18,7 +18,7 @@ python -m prayer_sync --dry-run
 python -m unittest discover -s tests -v
 ```
 
-The dry run calls AlAdhan and displays 35 events without accessing Google. Use `--start-date 2027-01-01` to choose a different start date for a one-off run.
+The dry run calls AlAdhan and displays 35 events without accessing Google. Use `--start-date 2027-01-01` to select the week containing that date for a one-off run. The week always starts on Monday.
 
 ## Google Cloud and Calendar setup
 
@@ -40,7 +40,7 @@ In the repository's **Settings > Secrets and variables > Actions**, add the `GOO
 
 The same environment variables work locally. Accepted names are `Fajr`, `Dhuhr`, `Asr`, `Maghrib` and `Isha`. A negative value moves the event earlier. Offsets are applied after the AlAdhan calculation.
 
-The `.github/workflows/prayer-sync.yml` workflow runs every Sunday at 23:15 UTC, which is Monday at 00:15 in Maroua. It must be on the default branch. GitHub may delay a scheduled run. To run it immediately, open **Actions > Synchroniser les prières > Run workflow**. Run it once after setup to populate the calendar.
+The `.github/workflows/prayer-sync.yml` workflow runs every Monday at 00:00 UTC, which is Monday at 01:00 in Maroua. It must be on the default branch. GitHub may delay a scheduled run. To run it immediately, open **Actions > Synchroniser les prières > Run workflow**. A manual run syncs the current Monday-to-Sunday week in Maroua.
 
 ## Synchronization and troubleshooting
 

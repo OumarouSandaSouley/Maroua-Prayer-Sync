@@ -12,6 +12,7 @@ from googleapiclient.errors import HttpError
 from .aladhan import AlAdhanClient
 from .calendar import event_body, google_service, sync_event
 from .config import Config, ZONE
+from .dates import monday_of_week
 
 
 def http_error_reason(content: bytes) -> str:
@@ -27,9 +28,9 @@ def http_error_reason(content: bytes) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Synchroniser les prières de Maroua sur sept jours")
+    parser = argparse.ArgumentParser(description="Synchroniser les prières de Maroua du lundi au dimanche")
     parser.add_argument("--dry-run", action="store_true", help="Afficher les événements sans écrire dans Google Calendar")
-    parser.add_argument("--start-date", type=date.fromisoformat, help="Date de départ ISO pour une exécution ponctuelle")
+    parser.add_argument("--start-date", type=date.fromisoformat, help="Date ISO dans la semaine à synchroniser")
     args = parser.parse_args()
     try:
         config = Config.from_env()
@@ -37,7 +38,9 @@ def main() -> int:
         if not args.dry_run and (not calendar_id or calendar_id == "primary"):
             raise ValueError("GOOGLE_CALENDAR_ID doit désigner le calendrier secondaire")
         service = None if args.dry_run else google_service()
-        first_day = args.start_date or datetime.now(ZONE).date()
+        reference_day = args.start_date or datetime.now(ZONE).date()
+        first_day = monday_of_week(reference_day)
+        print(f"Semaine du {first_day} au {first_day + timedelta(days=6)}")
         client = AlAdhanClient()
         bodies = []
         try:

@@ -12,9 +12,15 @@ from prayer_sync.aladhan import AlAdhanClient
 from prayer_sync.__main__ import http_error_reason
 from prayer_sync.calendar import SOURCE, event_body, sync_event
 from prayer_sync.config import Config, PRAYERS, ZONE
+from prayer_sync.dates import monday_of_week
 
 
 class SyncTests(unittest.TestCase):
+    def test_monday_of_week(self):
+        self.assertEqual(monday_of_week(date(2026, 12, 28)), date(2026, 12, 28))
+        self.assertEqual(monday_of_week(date(2027, 1, 3)), date(2026, 12, 28))
+        self.assertEqual(monday_of_week(date(2027, 1, 4)), date(2027, 1, 4))
+
     def test_http_error_reason(self):
         self.assertEqual(http_error_reason(b'{"error":{"errors":[{"reason":"quotaExceeded"}]}}'), "quotaExceeded")
         self.assertEqual(http_error_reason(b'{"error":{"errors":[{"reason":"unexpected text"}]}}'), "indisponible")

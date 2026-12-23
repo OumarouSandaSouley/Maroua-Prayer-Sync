@@ -2,8 +2,8 @@ name: Synchroniser les prières
 
 on:
   schedule:
-    # Dimanche 23 h 15 UTC = lundi 00 h 15 à Maroua.
-    - cron: '15 23 * * 0'
+    # Lundi 00 h UTC = lundi 01 h à Maroua.
+    - cron: '0 0 * * 1'
   workflow_dispatch:
 
 permissions:
