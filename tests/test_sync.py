@@ -9,11 +9,17 @@ from googleapiclient.errors import HttpError
 from httplib2 import Response
 
 from prayer_sync.aladhan import AlAdhanClient
+from prayer_sync.__main__ import http_error_reason
 from prayer_sync.calendar import SOURCE, event_body, sync_event
 from prayer_sync.config import Config, PRAYERS, ZONE
 
 
 class SyncTests(unittest.TestCase):
+    def test_http_error_reason(self):
+        self.assertEqual(http_error_reason(b'{"error":{"errors":[{"reason":"quotaExceeded"}]}}'), "quotaExceeded")
+        self.assertEqual(http_error_reason(b'{"error":{"errors":[{"reason":"unexpected text"}]}}'), "indisponible")
+        self.assertEqual(http_error_reason(b"invalid"), "indisponible")
+
     def test_configuration(self):
         with patch.dict(os.environ, {"PRAYER_DURATION_MINUTES": "20", "PRAYER_OFFSETS_JSON": '{"Fajr": -3}'}, clear=True):
             config = Config.from_env()

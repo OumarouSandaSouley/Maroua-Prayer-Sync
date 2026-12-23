@@ -1,7 +1,9 @@
 """Point d’entrée de la synchronisation."""
 
 import argparse
+import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta
 
@@ -10,6 +12,18 @@ from googleapiclient.errors import HttpError
 from .aladhan import AlAdhanClient
 from .calendar import event_body, google_service, sync_event
 from .config import Config, ZONE
+
+
+def http_error_reason(content: bytes) -> str:
+    """Extraire uniquement le code de motif fourni par Google."""
+    try:
+        payload = json.loads(content)
+        reason = payload["error"]["errors"][0]["reason"]
+        if isinstance(reason, str) and re.fullmatch(r"[A-Za-z0-9_]{1,80}", reason):
+            return reason
+    except (ValueError, TypeError, KeyError, IndexError):
+        pass
+    return "indisponible"
 
 
 def main() -> int:
@@ -43,7 +57,8 @@ def main() -> int:
         print(f"{len(bodies)} événements traités.")
         return 0
     except HttpError as exc:
-        print(f"Échec de la requête Google Calendar (HTTP {exc.resp.status}).", file=sys.stderr)
+        reason = http_error_reason(exc.content)
+        print(f"Échec de la requête Google Calendar (HTTP {exc.resp.status}, reason={reason}).", file=sys.stderr)
         return 1
     except Exception as exc:
         # Les exceptions d’authentification peuvent contenir des données sensibles.
