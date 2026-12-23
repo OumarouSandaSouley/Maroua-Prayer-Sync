@@ -5,6 +5,8 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 
+from googleapiclient.errors import HttpError
+
 from .aladhan import AlAdhanClient
 from .calendar import event_body, google_service, sync_event
 from .config import Config, ZONE
@@ -40,6 +42,9 @@ def main() -> int:
             print(f"{body['start']['dateTime']} {body['summary']} — {result}")
         print(f"{len(bodies)} événements traités.")
         return 0
+    except HttpError as exc:
+        print(f"Échec de la requête Google Calendar (HTTP {exc.resp.status}).", file=sys.stderr)
+        return 1
     except Exception as exc:
         # Les exceptions d’authentification peuvent contenir des données sensibles.
         print(f"Échec de la synchronisation ({type(exc).__name__}). Vérifiez la configuration et les accès aux API.", file=sys.stderr)
